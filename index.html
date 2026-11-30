@@ -238,12 +238,12 @@
       <div class="source-badge" id="sourceStatus">جاري الاتصال بالسوق...</div>
       <div class="main-verdict" id="verdictText">جاري الفحص...</div>
       <div class="confidence-line" id="probText">يرجى الانتظار لحظات</div>
-      <div class="short-why" id="whyText">يتم سحب سعر دمشق الحي والأخبار الآن</div>
+      <div class="short-why" id="whyText">يتم سحب سعر مبيع دمشق الحي والأخبار الآن</div>
     </div>
 
     <div class="stats-row">
       <div class="stat-box">
-        <span>سعر دمشق الحي</span>
+        <span>مبيع دمشق الحي</span>
         <strong id="priceNow">--</strong>
       </div>
       <div class="stat-box">
@@ -273,7 +273,7 @@
 
     let priceHistory = [];
     try {
-      priceHistory = JSON.parse(localStorage.getItem('usd_syp_auto_v4') || '[]');
+      priceHistory = JSON.parse(localStorage.getItem('usd_syp_auto_v5') || '[]');
     } catch { priceHistory = []; }
 
     const buyWords = ['ارتفاع', 'صعود', 'قفزة', 'عجز', 'تضخم', 'تراجع الليرة', 'هبطت الليرة', 'استيراد', 'تحوط', 'ضغط', '160'];
@@ -300,37 +300,57 @@
       if (!last || last.p !== valNew) {
         priceHistory.push({ p: valNew, t: now });
         try {
-          localStorage.setItem('usd_syp_auto_v4', JSON.stringify(priceHistory.slice(-30)));
+          localStorage.setItem('usd_syp_auto_v5', JSON.stringify(priceHistory.slice(-30)));
         } catch {}
       }
     }
 
-    function parseDamascusRate(text) {
-      if (!text) return null;
-      const scopeMatch = text.match(/دمشق[\s\S]{0,240}/);
-      const targetText = scopeMatch ? scopeMatch[0] : text;
+    function normalizeRate(rawStr) {
+      if (!rawStr) return null;
+      let val = 0;
+      if (/^\d{2}[.,]\d{3}$/.test(rawStr)) {
+        val = parseFloat(rawStr.replace(/[.,]/g, '')) / 100;
+      } else if (/^\d{5}$/.test(rawStr)) {
+        val = parseFloat(rawStr) / 100;
+      } else {
+        val = parseFloat(rawStr.replace(',', '.'));
+      }
+      return (val >= 135 && val <= 195) ? val : null;
+    }
+
+    function parseDamascusRate(rawText) {
+      if (!rawText) return null;
+
+      // استبعاد أرقام الرسم البياني (أدنى / أعلى) حتى لا تشوش على القراءة
+      const text = rawText.replace(/(?:أدنى|أعلى)\s*:\s*[\d.,]+/g, '');
+
+      // 1. قراءة صف "1 USD | شراء | مبيع" مباشرة من جدول الليرة اليوم
+      const rowMatch = text.match(/1\s*USD[^\d]{1,35}(1[3-9]\d(?:[.,]\d{1,3})?)[^\d]{1,35}(1[3-9]\d(?:[.,]\d{1,3})?)/i);
+      if (rowMatch) {
+        const buyVal = normalizeRate(rowMatch[1]);
+        const sellVal = normalizeRate(rowMatch[2]);
+        if (sellVal) return sellVal;
+        if (buyVal) return buyVal;
+      }
+
+      // 2. قراءة كلمة "مبيع" أو "بيع" قرب دمشق
+      const sellMatch = text.match(/دمشق[\s\S]{0,280}?(?:مبيع|بيع)[^\d]{1,25}(1[3-9]\d(?:[.,]\d{1,3})?)/);
+      if (sellMatch) {
+        const val = normalizeRate(sellMatch[1]);
+        if (val) return val;
+      }
+
+      // 3. خطة بديلة من منشورات قنوات الصرف
+      const scopeMatch = text.match(/دمشق[\s\S]{0,220}/);
+      const target = scopeMatch ? scopeMatch[0] : text;
       const candidates = [];
 
-      // صيغة قديمة مع فاصلة أو نقطة آلاف (15,900)
-      for (const m of targetText.matchAll(/\b(1[3-9])[.,](\d{3})\b/g)) {
-        const val = parseFloat(m[1] + m[2]) / 100;
-        if (val >= 135 && val <= 195) candidates.push(val);
+      for (const m of target.matchAll(/\b(1[3-9]\d(?:[.,]\d{1,3})?)\b/g)) {
+        const v = normalizeRate(m[1]);
+        if (v) candidates.push(v);
       }
 
-      // صيغة قديمة متصلة (15900)
-      for (const m of targetText.matchAll(/\b(1[3-9]\d{3})\b/g)) {
-        const val = parseFloat(m[1]) / 100;
-        if (val >= 135 && val <= 195) candidates.push(val);
-      }
-
-      // صيغة جديدة (159.00 أو 159)
-      for (const m of targetText.matchAll(/\b(1[3-9]\d)(?:[.,](\d{1,2}))?\b/g)) {
-        const val = parseFloat(m[1] + '.' + (m[2] || '0'));
-        if (val >= 135 && val <= 195) candidates.push(val);
-      }
-
-      if (candidates.length === 0) return null;
-      return Math.max(...candidates);
+      return candidates.length > 0 ? Math.max(...candidates) : null;
     }
 
     async function fetchFastest(urls, timeoutMs = 15000) {
@@ -343,7 +363,7 @@
             clearTimeout(timer);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const txt = await res.text();
-            if (!txt || txt.includes('Just a moment') || txt.length < 200) {
+            if (!txt || txt.includes('Just a moment') || txt.length < 180) {
               throw new Error('Blocked');
             }
             return txt;
@@ -356,14 +376,13 @@
     }
 
     async function autoFetchLivePrice() {
-      // 1. المحاولة الأسرع عبر قارئ Jina من موقع الليرة اليوم وقنوات الأسعار
-      const jinaEndpoints = [
+      const endpoints = [
         { name: 'مباشر الليرة اليوم', url: 'https://r.jina.ai/https://sp-today.com/currency/us_dollar' },
         { name: 'قناة أسعار دمشق', url: 'https://r.jina.ai/https://t.me/s/sp_today' },
         { name: 'نشرة الصرف', url: 'https://r.jina.ai/https://t.me/s/liranews' }
       ];
 
-      for (const ep of jinaEndpoints) {
+      for (const ep of endpoints) {
         try {
           const text = await fetchFastest([ep.url], 15000);
           const rate = parseDamascusRate(text);
@@ -374,27 +393,6 @@
           }
         } catch {}
       }
-
-      // 2. خطة بديلة عبر بروكسيات CORS لقناة تيليغرام
-      try {
-        const tgUrl = 'https://t.me/s/sp_today';
-        const html = await fetchFastest([
-          `https://api.allorigins.win/raw?url=${encodeURIComponent(tgUrl)}&_=${Date.now()}`,
-          `https://corsproxy.io/?${encodeURIComponent(tgUrl)}`
-        ], 15000);
-
-        const doc = new DOMParser().parseFromString(html, 'text/html');
-        const msgs = Array.from(doc.querySelectorAll('.tgme_widget_message_text')).reverse().slice(0, 6);
-        for (const el of msgs) {
-          const rate = parseDamascusRate(el.innerText);
-          if (rate) {
-            savePriceReading(rate);
-            liveSourceName = 'تحديث تلقائي حي (تيليغرام)';
-            return true;
-          }
-        }
-      } catch {}
-
       return false;
     }
 
@@ -403,13 +401,12 @@
       const googleRss = `https://news.google.com/rss/search?q=${q}&hl=ar&gl=SY&ceid=SY:ar`;
       const rssApi = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleRss)}&_t=${Date.now()}`;
 
+      // 1. المحاولة عبر rss2json
       try {
-        const rawJson = await fetchFastest([rssApi], 15000);
+        const rawJson = await fetchFastest([rssApi], 12000);
         const data = JSON.parse(rawJson);
-
         if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
           headlines = data.items.slice(0, 4).map(item => item.title.replace(/\s-\s[^-]+$/, ''));
-
           if (!alreadyGotPrice) {
             for (const item of data.items) {
               const rate = parseDamascusRate(item.title + ' ' + (item.description || ''));
@@ -420,8 +417,24 @@
               }
             }
           }
+          return alreadyGotPrice;
         }
       } catch {}
+
+      // 2. خطة بديلة للأخبار عبر بوابة Jina السريعة
+      try {
+        const jinaNews = await fetchFastest([`https://r.jina.ai/${googleRss}`], 14000);
+        const extracted = [];
+        for (const m of jinaNews.matchAll(/\[([^\]]{18,130})\]\(https?:\/\/[^\)]+\)/g)) {
+          const t = m[1].replace(/\s-\s[^-]+$/, '').trim();
+          if (!t.includes('Google') && !extracted.includes(t)) {
+            extracted.push(t);
+          }
+          if (extracted.length >= 4) break;
+        }
+        if (extracted.length > 0) headlines = extracted;
+      } catch {}
+
       return alreadyGotPrice;
     }
 
@@ -463,7 +476,7 @@
       newsBox.innerHTML = '';
 
       if (headlines.length === 0) {
-        newsBox.innerHTML = `<div class="news-item"><span>بانتظار تحميل عناوين الاقتصاد (تأكد من الإنترنت أو شغّل VPN)...</span></div>`;
+        newsBox.innerHTML = `<div class="news-item"><span>جاري تحميل أحدث عناوين الاقتصاد...</span></div>`;
       } else {
         headlines.forEach(title => {
           const sc = scoreHeadline(title);
@@ -490,7 +503,7 @@
         card.classList.add('state-wait');
         verdictEl.textContent = 'بانتظار الاتصال...';
         probEl.textContent = 'شغّل الـ VPN واضغط تحديث الآن';
-        whyEl.textContent = 'الشبكة الحالية حجبت الاتصال بمصدر الأسعار أو كانت بطيئة.';
+        whyEl.textContent = 'جاري جلب سعر المبيع الحقيقي من السوق.';
         return;
       }
 
