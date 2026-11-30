@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>قرار الدولار اللحظي | USD / SYP</title>
+  <title>رادار الدولار التلقائي | USD / SYP</title>
   <style>
     :root {
       --bg: #080b12;
@@ -39,13 +39,12 @@
 
     .app {
       width: 100%;
-      max-width: 540px;
+      max-width: 500px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    /* الشريط العلوي */
     .topbar {
       display: flex;
       justify-content: space-between;
@@ -59,23 +58,26 @@
     .timer-pill {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       font-size: 0.8rem;
       color: var(--gold);
       font-weight: 700;
     }
 
     .dot {
-      width: 8px;
-      height: 8px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: var(--buy);
-      animation: pulse 1.5s infinite;
+      animation: pulse 1.4s infinite;
     }
+
+    .dot.warn { background: var(--wait); }
+    .dot.err { background: var(--nobuy); }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.3; }
+      50% { opacity: 0.25; }
     }
 
     .unit-switch {
@@ -90,7 +92,7 @@
       background: transparent;
       border: none;
       color: var(--muted);
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 6px;
       font-size: 0.78rem;
       font-weight: 700;
@@ -102,46 +104,34 @@
       color: #080b12;
     }
 
-    /* بطاقة القرار المختصر للساعة الحالية */
+    /* بطاقة القرار المختصر */
     .decision-card {
       border-radius: 18px;
-      padding: 22px 18px;
+      padding: 24px 18px;
       text-align: center;
       border: 2px solid transparent;
       transition: 0.25s ease;
     }
 
-    .state-buy {
-      background: var(--buy-bg);
-      border-color: var(--buy);
-    }
+    .state-buy { background: var(--buy-bg); border-color: var(--buy); }
+    .state-wait { background: var(--wait-bg); border-color: var(--wait); }
+    .state-nobuy { background: var(--nobuy-bg); border-color: var(--nobuy); }
 
-    .state-wait {
-      background: var(--wait-bg);
-      border-color: var(--wait);
-    }
-
-    .state-nobuy {
-      background: var(--nobuy-bg);
-      border-color: var(--nobuy);
-    }
-
-    .hour-tag {
+    .source-badge {
       display: inline-block;
-      background: rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.5);
       color: var(--gold);
       padding: 4px 12px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 700;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .main-verdict {
-      font-size: 1.85rem;
+      font-size: 1.9rem;
       font-weight: 900;
       margin-bottom: 6px;
-      letter-spacing: -0.3px;
     }
 
     .state-buy .main-verdict { color: #34d399; }
@@ -171,55 +161,23 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 8px;
+      padding: 11px 8px;
       text-align: center;
     }
 
     .stat-box span {
       display: block;
-      font-size: 0.72rem;
+      font-size: 0.73rem;
       color: var(--muted);
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
 
     .stat-box strong {
-      font-size: 0.96rem;
+      font-size: 1rem;
       color: var(--gold);
     }
 
-    /* إدخال سريع للسعر إن لزم */
-    .quick-bar {
-      display: flex;
-      gap: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 8px 10px;
-    }
-
-    .quick-bar input {
-      flex: 1;
-      background: var(--bg);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text);
-      padding: 8px 10px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      outline: none;
-    }
-
-    .quick-bar button {
-      background: var(--gold);
-      color: #080b12;
-      border: none;
-      padding: 0 14px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 0.82rem;
-      cursor: pointer;
-    }
-
-    /* عناوين الأخبار المختصرة */
+    /* الأخبار المباشرة */
     .news-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -230,10 +188,22 @@
     .news-header {
       display: flex;
       justify-content: space-between;
-      font-size: 0.8rem;
+      align-items: center;
+      font-size: 0.78rem;
       color: var(--gold);
       font-weight: 700;
       margin-bottom: 8px;
+    }
+
+    .sync-now-btn {
+      background: rgba(212, 175, 55, 0.14);
+      color: var(--gold);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .news-item {
@@ -245,40 +215,20 @@
       padding: 8px 10px;
       border-radius: 9px;
       margin-bottom: 6px;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
     }
 
-    .news-item:last-child {
-      margin-bottom: 0;
-    }
-
-    .badge-up {
-      color: #34d399;
-      font-weight: 800;
-      white-space: nowrap;
-      font-size: 0.74rem;
-    }
-
-    .badge-down {
-      color: #f87171;
-      font-weight: 800;
-      white-space: nowrap;
-      font-size: 0.74rem;
-    }
-
-    .badge-mid {
-      color: var(--muted);
-      white-space: nowrap;
-      font-size: 0.74rem;
-    }
+    .news-item:last-child { margin-bottom: 0; }
+    .badge-up { color: #34d399; font-weight: 800; white-space: nowrap; font-size: 0.74rem; }
+    .badge-down { color: #f87171; font-weight: 800; white-space: nowrap; font-size: 0.74rem; }
+    .badge-mid { color: var(--muted); white-space: nowrap; font-size: 0.74rem; }
   </style>
 </head>
 <body>
   <div class="app">
-    <!-- شريط التحديث كل دقيقة -->
     <div class="topbar">
       <div class="timer-pill">
-        <span class="dot"></span>
+        <span class="dot warn" id="liveDot"></span>
         <span id="countdownText">تحديث تلقائي: 60ث</span>
       </div>
       <div class="unit-switch">
@@ -287,41 +237,32 @@
       </div>
     </div>
 
-    <!-- بطاقة القرار المباشر -->
     <div id="decisionCard" class="decision-card state-wait">
-      <div class="hour-tag" id="hourWindow">قرار هذه الساعة</div>
-      <div class="main-verdict" id="verdictText">جاري الفحص...</div>
-      <div class="confidence-line" id="probText">نسبة الثقة: --%</div>
-      <div class="short-why" id="whyText">يتم جلب الأخبار وحساب اتجاه السعر الآن</div>
+      <div class="source-badge" id="sourceStatus">جاري الاتصال التلقائي بالسوق...</div>
+      <div class="main-verdict" id="verdictText">جاري سحب السعر...</div>
+      <div class="confidence-line" id="probText">يرجى الانتظار لحظات</div>
+      <div class="short-why" id="whyText">يتم جلب سعر دمشق اللحظي والأخبار تلقائياً</div>
     </div>
 
-    <!-- 3 مؤشرات مختصرة -->
     <div class="stats-row">
       <div class="stat-box">
-        <span>السعر الحالي</span>
-        <strong id="priceNow">159.25</strong>
+        <span>سعر دمشق الحي</span>
+        <strong id="priceNow">--</strong>
       </div>
       <div class="stat-box">
         <span>المتوقع بعد ساعة</span>
         <strong id="priceNext">--</strong>
       </div>
       <div class="stat-box">
-        <span>حالة الأخبار</span>
+        <span>اتجاه الأخبار</span>
         <strong id="newsMood">--</strong>
       </div>
     </div>
 
-    <!-- تحديث فوري للسعر بضغطة واحدة -->
-    <div class="quick-bar">
-      <input type="number" step="any" id="livePriceInput" placeholder="اكتب سعر السوق الحالي للتحديث الفوري..." />
-      <button onclick="manualUpdate()">تحديث</button>
-    </div>
-
-    <!-- أحدث 4 عناوين فقط -->
     <div class="news-card">
       <div class="news-header">
-        <span>آخر الأخبار المؤثرة (تحديث كل دقيقة)</span>
-        <span id="lastSyncTime">--:--</span>
+        <span>آخر الأخبار المؤثرة (<span id="lastSyncTime">--:--</span>)</span>
+        <button class="sync-now-btn" onclick="forceSync()">تحديث الآن ↻</button>
       </div>
       <div id="newsContainer"></div>
     </div>
@@ -329,31 +270,174 @@
 
   <script>
     let unit = 'new';
-    let pricesNew = [157.80, 158.30, 158.85, 159.25];
     let secondsLeft = 60;
     let headlines = [];
+    let liveSourceName = '';
+    let isLocalFile = location.protocol === 'file:' || location.protocol === 'content:';
+
+    // استرجاع سجل الأسعار المحفوظ بالمتصفح لحساب الحركة الحقيقية
+    let priceHistory = [];
+    try {
+      priceHistory = JSON.parse(localStorage.getItem('usd_syp_auto_v3') || '[]');
+    } catch { priceHistory = []; }
 
     const buyWords = ['ارتفاع', 'صعود', 'قفزة', 'عجز', 'تضخم', 'تراجع الليرة', 'هبطت الليرة', 'استيراد', 'تحوط', 'ضغط', '160'];
     const sellWords = ['تدخل المركزي', 'ضخ سيولة', 'حوالات', 'تحسن الليرة', 'تراجع الدولار', 'هبوط الدولار', 'استقرار', 'دعم'];
-
-    const backupHeadlines = [
-      "استمرار الضغط الشرائي على الدولار في دمشق واقترابه من حاجز 160",
-      "فجوة تقارب 18% بين نشرة المركزي والسوق الموازي تدعم طلب التحوط",
-      "ترقب في الأسواق لحركة الحوالات وتدخلات ضبط السيولة",
-      "ارتفاع تكاليف الاستيراد يبقي الطلب مرتفعاً على القطع الأجنبي"
-    ];
 
     function switchUnit(u) {
       unit = u;
       document.getElementById('btnNew').classList.toggle('active', u === 'new');
       document.getElementById('btnOld').classList.toggle('active', u === 'old');
-      calculateDecision();
+      renderDecision();
     }
 
     function formatPrice(valNew) {
+      if (!valNew) return '--';
       return unit === 'new'
         ? Number(valNew).toFixed(2)
         : Math.round(valNew * 100).toLocaleString('en-US');
+    }
+
+    function savePriceReading(valNew) {
+      const now = Date.now();
+      // الاحتفاظ بآخر 4 ساعات فقط
+      priceHistory = priceHistory.filter(p => now - p.t < 4 * 3600 * 1000);
+      const last = priceHistory[priceHistory.length - 1];
+      if (!last || last.p !== valNew) {
+        priceHistory.push({ p: valNew, t: now });
+        try {
+          localStorage.setItem('usd_syp_auto_v3', JSON.stringify(priceHistory.slice(-30)));
+        } catch {}
+      }
+    }
+
+    // استخراج سعر دمشق بدقة سواء بصيغة جديدة (159.00) أو قديمة (15,900 / 15900)
+    function parseDamascusRate(text) {
+      if (!text) return null;
+      const scopeMatch = text.match(/دمشق[\s\S]{0,160}/);
+      const targetText = scopeMatch ? scopeMatch[0] : text;
+
+      // 1. صيغة قديمة بفاصلة آلاف مثل 15,900 أو 15.900
+      const oldWithSep = targetText.match(/\b(1[3-9])[.,](\d{3})\b/);
+      if (oldWithSep) {
+        const val = parseFloat(oldWithSep[1] + oldWithSep[2]) / 100;
+        if (val >= 135 && val <= 195) return val;
+      }
+
+      // 2. صيغة قديمة متصلة مثل 15900
+      const oldPlain = targetText.match(/\b(1[3-9]\d{3})\b/);
+      if (oldPlain) {
+        const val = parseFloat(oldPlain[1]) / 100;
+        if (val >= 135 && val <= 195) return val;
+      }
+
+      // 3. صيغة جديدة مثل 159.00 أو 159
+      const newRate = targetText.match(/\b(1[3-9]\d)(?:[.,](\d{1,2}))?\b/);
+      if (newRate) {
+        const val = parseFloat(newRate[1] + '.' + (newRate[2] || '0'));
+        if (val >= 135 && val <= 195) return val;
+      }
+
+      return null;
+    }
+
+    async function fetchTextViaProxies(targetUrl) {
+      const proxyList = [
+        u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+        u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}&_=${Date.now()}`,
+        u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
+      ];
+
+      // تشغيل البروكسيات بالتوازي وأخذ أسرع استجابة صحيحة
+      return Promise.any(
+        proxyList.map(async makeUrl => {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5500);
+          try {
+            const res = await fetch(makeUrl(targetUrl), { signal: controller.signal });
+            clearTimeout(timer);
+            if (!res.ok) throw new Error('Bad status');
+            const html = await res.text();
+            if (!html || html.includes('Just a moment') || html.length < 300) {
+              throw new Error('Blocked');
+            }
+            return html;
+          } catch (err) {
+            clearTimeout(timer);
+            throw err;
+          }
+        })
+      );
+    }
+
+    // سحب السعر من أحدث رسالة في قنوات الأسعار العامة على تيليغرام (بدون حماية Cloudflare)
+    async function autoFetchLivePrice() {
+      const channels = [
+        { name: 'مباشر دمشق', url: 'https://t.me/s/sp_today' },
+        { name: 'نشرة الصرف', url: 'https://t.me/s/liranews' },
+        { name: 'أسعار سوريا', url: 'https://t.me/s/syria_exchange' }
+      ];
+
+      for (const ch of channels) {
+        try {
+          const html = await fetchTextViaProxies(ch.url);
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          // أخذ آخر 5 رسائل من الأسفل للأعلى (لأن تيليغرام يعرض الأحدث بالأسفل)
+          const msgs = Array.from(doc.querySelectorAll('.tgme_widget_message_text')).reverse().slice(0, 6);
+
+          for (const msgEl of msgs) {
+            const rate = parseDamascusRate(msgEl.innerText);
+            if (rate) {
+              savePriceReading(rate);
+              liveSourceName = `تحديث تلقائي حي (${ch.name})`;
+              return true;
+            }
+          }
+        } catch {
+          // الانتقال للقناة التالية
+        }
+      }
+      return false;
+    }
+
+    async function autoFetchNewsAndFallbackPrice(alreadyGotPrice) {
+      const q = encodeURIComponent('سعر الدولار دمشق الليرة السورية');
+      const googleRss = `https://news.google.com/rss/search?q=${q}&hl=ar&gl=SY&ceid=SY:ar`;
+      const rssApi = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleRss)}&_t=${Date.now()}`;
+
+      try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 5500);
+        const res = await fetch(rssApi, { signal: controller.signal });
+        clearTimeout(t);
+        const data = await res.json();
+
+        if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+          headlines = data.items.slice(0, 4).map(item => item.title.replace(/\s-\s[^-]+$/, ''));
+
+          if (!alreadyGotPrice) {
+            for (const item of data.items) {
+              const rate = parseDamascusRate(item.title + ' ' + (item.description || ''));
+              if (rate) {
+                savePriceReading(rate);
+                liveSourceName = 'تحديث تلقائي من الأخبار العاجلة';
+                return true;
+              }
+            }
+          }
+        }
+      } catch {
+        // محاولة احتياطية عبر البروكسي لـ RSS مباشرة
+        try {
+          const xmlText = await fetchTextViaProxies(googleRss);
+          const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
+          const items = Array.from(xml.querySelectorAll('item')).slice(0, 4);
+          if (items.length > 0) {
+            headlines = items.map(it => (it.querySelector('title')?.textContent || '').replace(/\s-\s[^-]+$/, ''));
+          }
+        } catch {}
+      }
+      return alreadyGotPrice;
     }
 
     function scoreHeadline(text) {
@@ -363,145 +447,123 @@
       return s;
     }
 
-    // محاولة التقاط سعر دمشق تلقائياً إذا ورد في نص الخبر
-    function tryExtractRateFromNews(items) {
-      for (const title of items) {
-        if (title.includes('دمشق') || title.includes('دولار')) {
-          const matchNew = title.match(/\b(15[0-9](?:\.\d{1,2})?|16[0-5](?:\.\d{1,2})?)\b/);
-          if (matchNew) {
-            const val = parseFloat(matchNew[1]);
-            if (val >= 145 && val <= 175 && val !== pricesNew[pricesNew.length - 1]) {
-              pricesNew = [...pricesNew.slice(1), val];
-              return;
-            }
-          }
-          const matchOld = title.match(/\b(15[0-9]{3}|16[0-5]{3})\b/);
-          if (matchOld) {
-            const valNew = parseFloat(matchOld[1]) / 100;
-            if (valNew >= 145 && valNew <= 175 && valNew !== pricesNew[pricesNew.length - 1]) {
-              pricesNew = [...pricesNew.slice(1), valNew];
-              return;
-            }
-          }
-        }
-      }
-    }
+    async function syncAll() {
+      const gotDirect = await autoFetchLivePrice();
+      const gotAny = await autoFetchNewsAndFallbackPrice(gotDirect);
 
-    async function fetchNewsEveryMinute() {
-      const q = encodeURIComponent('سعر الدولار سوريا دمشق الليرة السورية');
-      const url = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(`https://news.google.com/rss/search?q=${q}&hl=ar&gl=SY&ceid=SY:ar`)}&_t=${Date.now()}`;
+      const dot = document.getElementById('liveDot');
+      const badge = document.getElementById('sourceStatus');
 
-      try {
-        const controller = new AbortController();
-        const t = setTimeout(() => controller.abort(), 5000);
-        const res = await fetch(url, { signal: controller.signal });
-        clearTimeout(t);
-        const data = await res.json();
-
-        if (data.status === 'ok' && data.items?.length) {
-          headlines = data.items.slice(0, 4).map(i => i.title.replace(/\s-\s[^-]+$/, ''));
-          tryExtractRateFromNews(headlines);
-        } else {
-          headlines = backupHeadlines;
-        }
-      } catch {
-        headlines = backupHeadlines;
+      if (gotAny && priceHistory.length > 0) {
+        dot.className = 'dot';
+        badge.textContent = liveSourceName;
+      } else if (isLocalFile) {
+        dot.className = 'dot err';
+        badge.textContent = 'افتح الصفحة من رابط استضافة (https) ليتم السحب التلقائي';
+      } else {
+        dot.className = 'dot warn';
+        badge.textContent = priceHistory.length > 0
+          ? 'يعرض آخر سعر مسحوب • بانتظار التحديث القادم'
+          : 'جاري إعادة المحاولة مع المصادر...';
       }
 
       const now = new Date();
       document.getElementById('lastSyncTime').textContent =
         `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-      calculateDecision();
+
+      renderDecision();
     }
 
-    function manualUpdate() {
-      const raw = parseFloat(document.getElementById('livePriceInput').value);
-      if (isNaN(raw) || raw <= 0) return;
-      const valNew = raw > 1000 ? raw / 100 : raw;
-      pricesNew = [...pricesNew.slice(1), valNew];
-      document.getElementById('livePriceInput').value = '';
-      calculateDecision();
-    }
-
-    function calculateDecision() {
-      const current = pricesNew[pricesNew.length - 1];
-      const prev = pricesNew[pricesNew.length - 2];
-      const start = pricesNew[0];
-
-      // 1. زخم السعر
-      const momentumPct = ((current - start) / start) * 100;
-      const lastMove = current - prev;
-
-      // 2. نتيجة الأخبار
+    function renderDecision() {
       let newsScore = 0;
-      const container = document.getElementById('newsContainer');
-      container.innerHTML = '';
+      const newsBox = document.getElementById('newsContainer');
+      newsBox.innerHTML = '';
 
-      headlines.forEach(title => {
-        const sc = scoreHeadline(title);
-        newsScore += sc;
-        const badge = sc > 0
-          ? `<span class="badge-up">يدعم الشراء ▲</span>`
-          : sc < 0
-          ? `<span class="badge-down">ضد الشراء ▼</span>`
-          : `<span class="badge-mid">محايد</span>`;
-        container.innerHTML += `<div class="news-item"><span>${title}</span>${badge}</div>`;
-      });
+      if (headlines.length === 0) {
+        newsBox.innerHTML = `<div class="news-item"><span>${isLocalFile ? 'المتصفح يمنع جلب الأخبار من ملفات الجهاز (content://) — ارفع الملف على GitHub Pages.' : 'جاري تحميل أحدث عناوين الاقتصاد...'}</span></div>`;
+      } else {
+        headlines.forEach(title => {
+          const sc = scoreHeadline(title);
+          newsScore += sc;
+          const tag = sc > 0
+            ? `<span class="badge-up">يدعم الشراء ▲</span>`
+            : sc < 0
+            ? `<span class="badge-down">ضد الشراء ▼</span>`
+            : `<span class="badge-mid">محايد</span>`;
+          newsBox.innerHTML += `<div class="news-item"><span>${title}</span>${tag}</div>`;
+        });
+      }
 
       document.getElementById('newsMood').textContent =
         newsScore >= 2 ? 'صعودية ▲' : newsScore <= -2 ? 'هبوطية ▼' : 'هادئة •';
 
-      // 3. فلتر القرار فوق 70% للساعة الحالية
       const card = document.getElementById('decisionCard');
-      const verdictText = document.getElementById('verdictText');
-      const probText = document.getElementById('probText');
-      const whyText = document.getElementById('whyText');
-
+      const verdictEl = document.getElementById('verdictText');
+      const probEl = document.getElementById('probText');
+      const whyEl = document.getElementById('whyText');
       card.className = 'decision-card';
-      let nextHourPrice = current;
 
+      if (priceHistory.length === 0) {
+        card.classList.add('state-wait');
+        verdictEl.textContent = isLocalFile ? 'ارفع الملف على استضافة' : 'جاري سحب السعر الحي...';
+        probEl.textContent = 'التحديث التلقائي يعمل عبر رابط https';
+        whyEl.textContent = isLocalFile
+          ? 'ارفع ملف index.html على GitHub Pages أو Netlify ليبدأ سحب السعر كل دقيقة تلقائياً.'
+          : 'يتم الآن الاتصال بقنوات الأسعار المباشرة، انتظر ثوانٍ قليلة.';
+        return;
+      }
+
+      const current = priceHistory[priceHistory.length - 1].p;
+      const first = priceHistory[0].p;
+      const changePct = first > 0 ? ((current - first) / first) * 100 : 0;
       const nearResistance = current >= 159.55 && current < 160.15;
+      let nextHour = current;
 
-      if (momentumPct > 0.25 && newsScore >= 2 && !nearResistance) {
-        const prob = Math.min(86, Math.round(73 + newsScore * 2.5 + momentumPct * 4));
+      if ((changePct > 0.15 || newsScore >= 2) && newsScore > 0 && !nearResistance) {
+        const prob = Math.min(86, Math.round(73 + newsScore * 2.5 + changePct * 4));
         card.classList.add('state-buy');
-        verdictText.textContent = 'اشتري دولار الآن';
-        probText.textContent = `نسبة الاحتمال: ${prob}% (أعلى من 70%)`;
-        whyText.textContent = 'الأخبار سلبية على الليرة والسعر يتصاعد بثبات؛ الشراء الآن مرجّح للربح خلال الساعة.';
-        nextHourPrice = current * 1.0045;
-      } else if (momentumPct < -0.25 && newsScore <= -1) {
+        verdictEl.textContent = 'اشتري دولار الآن';
+        probEl.textContent = `نسبة الاحتمال: ${prob}% (أعلى من 70%)`;
+        whyEl.textContent = 'السعر يتصاعد والأخبار تدعم الصعود؛ الشراء الآن مرجّح للربح خلال الساعة.';
+        nextHour = current * 1.0045;
+      } else if (changePct < -0.15 && newsScore <= -1) {
         const prob = Math.min(84, Math.round(72 + Math.abs(newsScore) * 3));
         card.classList.add('state-nobuy');
-        verdictText.textContent = 'لا تشتري — السعر هابط';
-        probText.textContent = `احتمال الهبوط: ${prob}%`;
-        whyText.textContent = 'أخبار تهدئة وتراجع بالسعر؛ انتظر هبوطاً إضافياً قبل الشراء.';
-        nextHourPrice = current * 0.9955;
+        verdictEl.textContent = 'لا تشتري — السعر هابط';
+        probEl.textContent = `احتمال الهبوط: ${prob}%`;
+        whyEl.textContent = 'أخبار تهدئة وتراجع بالسعر؛ انتظر هبوطاً إضافياً قبل الشراء.';
+        nextHour = current * 0.9955;
       } else {
-        const prob = nearResistance ? 62 : 55;
+        const prob = nearResistance ? 62 : 56;
         card.classList.add('state-wait');
-        verdictText.textContent = 'لا تشتري الآن — انتظر';
-        probText.textContent = `الثقة الحالية: ${prob}% (أقل من 70%)`;
-        whyText.textContent = nearResistance
+        verdictEl.textContent = 'لا تشتري الآن — انتظر';
+        probEl.textContent = `الثقة الحالية: ${prob}% (أقل من 70%)`;
+        whyEl.textContent = nearResistance
           ? 'السعر يلامس حاجز 160 النفسي وقد يرتد للأسفل؛ انتظر كسره بثبات.'
           : 'السوق والأخبار غير حاسمين فوق 70% في هذه الساعة؛ الأفضل الانتظار.';
-        nextHourPrice = current + (lastMove * 0.2);
+        nextHour = current;
       }
 
       document.getElementById('priceNow').textContent = formatPrice(current);
-      document.getElementById('priceNext').textContent = formatPrice(nextHourPrice);
+      document.getElementById('priceNext').textContent = formatPrice(nextHour);
     }
 
-    // عداد تنازلي 60 ثانية
+    function forceSync() {
+      secondsLeft = 60;
+      document.getElementById('countdownText').textContent = 'جاري التحديث...';
+      syncAll();
+    }
+
     setInterval(() => {
       secondsLeft--;
       if (secondsLeft <= 0) {
         secondsLeft = 60;
-        fetchNewsEveryMinute();
+        syncAll();
       }
       document.getElementById('countdownText').textContent = `تحديث تلقائي: ${secondsLeft}ث`;
     }, 1000);
 
-    fetchNewsEveryMinute();
+    syncAll();
   </script>
 </body>
 </html>
