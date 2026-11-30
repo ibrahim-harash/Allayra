@@ -104,7 +104,6 @@
       color: #080b12;
     }
 
-    /* بطاقة القرار المختصر */
     .decision-card {
       border-radius: 18px;
       padding: 24px 18px;
@@ -150,7 +149,6 @@
       color: #e5e7eb;
     }
 
-    /* 3 أرقام مختصرة */
     .stats-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -177,7 +175,6 @@
       color: var(--gold);
     }
 
-    /* الأخبار المباشرة */
     .news-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -200,8 +197,8 @@
       color: var(--gold);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 3px 9px;
-      font-size: 0.74rem;
+      padding: 4px 10px;
+      font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
     }
@@ -238,10 +235,10 @@
     </div>
 
     <div id="decisionCard" class="decision-card state-wait">
-      <div class="source-badge" id="sourceStatus">جاري الاتصال التلقائي بالسوق...</div>
-      <div class="main-verdict" id="verdictText">جاري سحب السعر...</div>
+      <div class="source-badge" id="sourceStatus">جاري الاتصال بالسوق...</div>
+      <div class="main-verdict" id="verdictText">جاري الفحص...</div>
       <div class="confidence-line" id="probText">يرجى الانتظار لحظات</div>
-      <div class="short-why" id="whyText">يتم جلب سعر دمشق اللحظي والأخبار تلقائياً</div>
+      <div class="short-why" id="whyText">يتم سحب سعر دمشق الحي والأخبار الآن</div>
     </div>
 
     <div class="stats-row">
@@ -273,12 +270,10 @@
     let secondsLeft = 60;
     let headlines = [];
     let liveSourceName = '';
-    let isLocalFile = location.protocol === 'file:' || location.protocol === 'content:';
 
-    // استرجاع سجل الأسعار المحفوظ بالمتصفح لحساب الحركة الحقيقية
     let priceHistory = [];
     try {
-      priceHistory = JSON.parse(localStorage.getItem('usd_syp_auto_v3') || '[]');
+      priceHistory = JSON.parse(localStorage.getItem('usd_syp_auto_v4') || '[]');
     } catch { priceHistory = []; }
 
     const buyWords = ['ارتفاع', 'صعود', 'قفزة', 'عجز', 'تضخم', 'تراجع الليرة', 'هبطت الليرة', 'استيراد', 'تحوط', 'ضغط', '160'];
@@ -300,117 +295,117 @@
 
     function savePriceReading(valNew) {
       const now = Date.now();
-      // الاحتفاظ بآخر 4 ساعات فقط
       priceHistory = priceHistory.filter(p => now - p.t < 4 * 3600 * 1000);
       const last = priceHistory[priceHistory.length - 1];
       if (!last || last.p !== valNew) {
         priceHistory.push({ p: valNew, t: now });
         try {
-          localStorage.setItem('usd_syp_auto_v3', JSON.stringify(priceHistory.slice(-30)));
+          localStorage.setItem('usd_syp_auto_v4', JSON.stringify(priceHistory.slice(-30)));
         } catch {}
       }
     }
 
-    // استخراج سعر دمشق بدقة سواء بصيغة جديدة (159.00) أو قديمة (15,900 / 15900)
     function parseDamascusRate(text) {
       if (!text) return null;
-      const scopeMatch = text.match(/دمشق[\s\S]{0,160}/);
+      const scopeMatch = text.match(/دمشق[\s\S]{0,240}/);
       const targetText = scopeMatch ? scopeMatch[0] : text;
+      const candidates = [];
 
-      // 1. صيغة قديمة بفاصلة آلاف مثل 15,900 أو 15.900
-      const oldWithSep = targetText.match(/\b(1[3-9])[.,](\d{3})\b/);
-      if (oldWithSep) {
-        const val = parseFloat(oldWithSep[1] + oldWithSep[2]) / 100;
-        if (val >= 135 && val <= 195) return val;
+      // صيغة قديمة مع فاصلة أو نقطة آلاف (15,900)
+      for (const m of targetText.matchAll(/\b(1[3-9])[.,](\d{3})\b/g)) {
+        const val = parseFloat(m[1] + m[2]) / 100;
+        if (val >= 135 && val <= 195) candidates.push(val);
       }
 
-      // 2. صيغة قديمة متصلة مثل 15900
-      const oldPlain = targetText.match(/\b(1[3-9]\d{3})\b/);
-      if (oldPlain) {
-        const val = parseFloat(oldPlain[1]) / 100;
-        if (val >= 135 && val <= 195) return val;
+      // صيغة قديمة متصلة (15900)
+      for (const m of targetText.matchAll(/\b(1[3-9]\d{3})\b/g)) {
+        const val = parseFloat(m[1]) / 100;
+        if (val >= 135 && val <= 195) candidates.push(val);
       }
 
-      // 3. صيغة جديدة مثل 159.00 أو 159
-      const newRate = targetText.match(/\b(1[3-9]\d)(?:[.,](\d{1,2}))?\b/);
-      if (newRate) {
-        const val = parseFloat(newRate[1] + '.' + (newRate[2] || '0'));
-        if (val >= 135 && val <= 195) return val;
+      // صيغة جديدة (159.00 أو 159)
+      for (const m of targetText.matchAll(/\b(1[3-9]\d)(?:[.,](\d{1,2}))?\b/g)) {
+        const val = parseFloat(m[1] + '.' + (m[2] || '0'));
+        if (val >= 135 && val <= 195) candidates.push(val);
       }
 
-      return null;
+      if (candidates.length === 0) return null;
+      return Math.max(...candidates);
     }
 
-    async function fetchTextViaProxies(targetUrl) {
-      const proxyList = [
-        u => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-        u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}&_=${Date.now()}`,
-        u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`
-      ];
-
-      // تشغيل البروكسيات بالتوازي وأخذ أسرع استجابة صحيحة
+    async function fetchFastest(urls, timeoutMs = 15000) {
       return Promise.any(
-        proxyList.map(async makeUrl => {
+        urls.map(async u => {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 5500);
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
           try {
-            const res = await fetch(makeUrl(targetUrl), { signal: controller.signal });
+            const res = await fetch(u, { signal: controller.signal });
             clearTimeout(timer);
-            if (!res.ok) throw new Error('Bad status');
-            const html = await res.text();
-            if (!html || html.includes('Just a moment') || html.length < 300) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const txt = await res.text();
+            if (!txt || txt.includes('Just a moment') || txt.length < 200) {
               throw new Error('Blocked');
             }
-            return html;
-          } catch (err) {
+            return txt;
+          } catch (e) {
             clearTimeout(timer);
-            throw err;
+            throw e;
           }
         })
       );
     }
 
-    // سحب السعر من أحدث رسالة في قنوات الأسعار العامة على تيليغرام (بدون حماية Cloudflare)
     async function autoFetchLivePrice() {
-      const channels = [
-        { name: 'مباشر دمشق', url: 'https://t.me/s/sp_today' },
-        { name: 'نشرة الصرف', url: 'https://t.me/s/liranews' },
-        { name: 'أسعار سوريا', url: 'https://t.me/s/syria_exchange' }
+      // 1. المحاولة الأسرع عبر قارئ Jina من موقع الليرة اليوم وقنوات الأسعار
+      const jinaEndpoints = [
+        { name: 'مباشر الليرة اليوم', url: 'https://r.jina.ai/https://sp-today.com/currency/us_dollar' },
+        { name: 'قناة أسعار دمشق', url: 'https://r.jina.ai/https://t.me/s/sp_today' },
+        { name: 'نشرة الصرف', url: 'https://r.jina.ai/https://t.me/s/liranews' }
       ];
 
-      for (const ch of channels) {
+      for (const ep of jinaEndpoints) {
         try {
-          const html = await fetchTextViaProxies(ch.url);
-          const doc = new DOMParser().parseFromString(html, 'text/html');
-          // أخذ آخر 5 رسائل من الأسفل للأعلى (لأن تيليغرام يعرض الأحدث بالأسفل)
-          const msgs = Array.from(doc.querySelectorAll('.tgme_widget_message_text')).reverse().slice(0, 6);
-
-          for (const msgEl of msgs) {
-            const rate = parseDamascusRate(msgEl.innerText);
-            if (rate) {
-              savePriceReading(rate);
-              liveSourceName = `تحديث تلقائي حي (${ch.name})`;
-              return true;
-            }
+          const text = await fetchFastest([ep.url], 15000);
+          const rate = parseDamascusRate(text);
+          if (rate) {
+            savePriceReading(rate);
+            liveSourceName = `تحديث تلقائي حي (${ep.name})`;
+            return true;
           }
-        } catch {
-          // الانتقال للقناة التالية
-        }
+        } catch {}
       }
+
+      // 2. خطة بديلة عبر بروكسيات CORS لقناة تيليغرام
+      try {
+        const tgUrl = 'https://t.me/s/sp_today';
+        const html = await fetchFastest([
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(tgUrl)}&_=${Date.now()}`,
+          `https://corsproxy.io/?${encodeURIComponent(tgUrl)}`
+        ], 15000);
+
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const msgs = Array.from(doc.querySelectorAll('.tgme_widget_message_text')).reverse().slice(0, 6);
+        for (const el of msgs) {
+          const rate = parseDamascusRate(el.innerText);
+          if (rate) {
+            savePriceReading(rate);
+            liveSourceName = 'تحديث تلقائي حي (تيليغرام)';
+            return true;
+          }
+        }
+      } catch {}
+
       return false;
     }
 
-    async function autoFetchNewsAndFallbackPrice(alreadyGotPrice) {
+    async function autoFetchNews(alreadyGotPrice) {
       const q = encodeURIComponent('سعر الدولار دمشق الليرة السورية');
       const googleRss = `https://news.google.com/rss/search?q=${q}&hl=ar&gl=SY&ceid=SY:ar`;
       const rssApi = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleRss)}&_t=${Date.now()}`;
 
       try {
-        const controller = new AbortController();
-        const t = setTimeout(() => controller.abort(), 5500);
-        const res = await fetch(rssApi, { signal: controller.signal });
-        clearTimeout(t);
-        const data = await res.json();
+        const rawJson = await fetchFastest([rssApi], 15000);
+        const data = JSON.parse(rawJson);
 
         if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
           headlines = data.items.slice(0, 4).map(item => item.title.replace(/\s-\s[^-]+$/, ''));
@@ -426,17 +421,7 @@
             }
           }
         }
-      } catch {
-        // محاولة احتياطية عبر البروكسي لـ RSS مباشرة
-        try {
-          const xmlText = await fetchTextViaProxies(googleRss);
-          const xml = new DOMParser().parseFromString(xmlText, 'text/xml');
-          const items = Array.from(xml.querySelectorAll('item')).slice(0, 4);
-          if (items.length > 0) {
-            headlines = items.map(it => (it.querySelector('title')?.textContent || '').replace(/\s-\s[^-]+$/, ''));
-          }
-        } catch {}
-      }
+      } catch {}
       return alreadyGotPrice;
     }
 
@@ -449,7 +434,7 @@
 
     async function syncAll() {
       const gotDirect = await autoFetchLivePrice();
-      const gotAny = await autoFetchNewsAndFallbackPrice(gotDirect);
+      const gotAny = await autoFetchNews(gotDirect);
 
       const dot = document.getElementById('liveDot');
       const badge = document.getElementById('sourceStatus');
@@ -457,14 +442,12 @@
       if (gotAny && priceHistory.length > 0) {
         dot.className = 'dot';
         badge.textContent = liveSourceName;
-      } else if (isLocalFile) {
-        dot.className = 'dot err';
-        badge.textContent = 'افتح الصفحة من رابط استضافة (https) ليتم السحب التلقائي';
-      } else {
+      } else if (priceHistory.length > 0) {
         dot.className = 'dot warn';
-        badge.textContent = priceHistory.length > 0
-          ? 'يعرض آخر سعر مسحوب • بانتظار التحديث القادم'
-          : 'جاري إعادة المحاولة مع المصادر...';
+        badge.textContent = 'يعرض آخر سعر مسحوب • شغّل VPN إذا تأخر التحديث';
+      } else {
+        dot.className = 'dot err';
+        badge.textContent = 'تعذر السحب • شغّل VPN واضغط تحديث الآن';
       }
 
       const now = new Date();
@@ -480,7 +463,7 @@
       newsBox.innerHTML = '';
 
       if (headlines.length === 0) {
-        newsBox.innerHTML = `<div class="news-item"><span>${isLocalFile ? 'المتصفح يمنع جلب الأخبار من ملفات الجهاز (content://) — ارفع الملف على GitHub Pages.' : 'جاري تحميل أحدث عناوين الاقتصاد...'}</span></div>`;
+        newsBox.innerHTML = `<div class="news-item"><span>بانتظار تحميل عناوين الاقتصاد (تأكد من الإنترنت أو شغّل VPN)...</span></div>`;
       } else {
         headlines.forEach(title => {
           const sc = scoreHeadline(title);
@@ -505,11 +488,9 @@
 
       if (priceHistory.length === 0) {
         card.classList.add('state-wait');
-        verdictEl.textContent = isLocalFile ? 'ارفع الملف على استضافة' : 'جاري سحب السعر الحي...';
-        probEl.textContent = 'التحديث التلقائي يعمل عبر رابط https';
-        whyEl.textContent = isLocalFile
-          ? 'ارفع ملف index.html على GitHub Pages أو Netlify ليبدأ سحب السعر كل دقيقة تلقائياً.'
-          : 'يتم الآن الاتصال بقنوات الأسعار المباشرة، انتظر ثوانٍ قليلة.';
+        verdictEl.textContent = 'بانتظار الاتصال...';
+        probEl.textContent = 'شغّل الـ VPN واضغط تحديث الآن';
+        whyEl.textContent = 'الشبكة الحالية حجبت الاتصال بمصدر الأسعار أو كانت بطيئة.';
         return;
       }
 
