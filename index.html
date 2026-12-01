@@ -192,7 +192,6 @@
       color: var(--gold);
     }
 
-    /* بطاقة سعر بيع الدولار إذا كان معك دولار */
     .sell-card {
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.11), rgba(17, 22, 36, 0.98));
       border: 1px solid rgba(16, 185, 129, 0.38);
@@ -369,7 +368,6 @@
       </div>
     </div>
 
-    <!-- خانة سعر بيع الدولار لمن يملك دولارات -->
     <div class="sell-card">
       <div class="sell-top">
         <div>
@@ -410,7 +408,7 @@
 
     let priceHistory = [];
     try {
-      priceHistory = JSON.parse(localStorage.getItem('usd_syp_gh_safe_v8') || '[]');
+      priceHistory = JSON.parse(localStorage.getItem('usd_syp_gh_safe_v9') || '[]');
     } catch { priceHistory = []; }
 
     const buyWords = ['ارتفاع', 'صعود', 'قفزة', 'عجز', 'تضخم', 'تراجع الليرة', 'هبطت الليرة', 'استيراد', 'تحوط', 'ضغط', '160'];
@@ -452,7 +450,7 @@
       if (!last || last.p !== sellByExchanger || last.b !== userSell) {
         priceHistory.push({ p: sellByExchanger, b: userSell, t: now });
         try {
-          localStorage.setItem('usd_syp_gh_safe_v8', JSON.stringify(priceHistory.slice(-30)));
+          localStorage.setItem('usd_syp_gh_safe_v9', JSON.stringify(priceHistory.slice(-30)));
         } catch {}
       }
     }
@@ -474,7 +472,6 @@
       if (!rawText) return null;
       const clean = rawText.replace(/(?:أدنى|أعلى)\s*:\s*[\d.,]+/g, '');
 
-      // 1. صف 1 USD (شراء الصراف | مبيع الصراف)
       const rowMatch = clean.match(/1\s*USD[^\d]{1,35}(1[4-9]\d(?:[.,]\d{1,3})?)[^\d]{1,35}(1[4-9]\d(?:[.,]\d{1,3})?)/i);
       if (rowMatch) {
         const b = normalizeRate(rowMatch[1]);
@@ -484,7 +481,6 @@
         if (b) return { sell: +(b + 0.75).toFixed(2), buy: b };
       }
 
-      // 2. آخر ظهور لكلمة دمشق في منشورات القنوات
       const lastIdx = clean.lastIndexOf('دمشق');
       if (lastIdx !== -1) {
         const latestBlock = clean.slice(lastIdx, lastIdx + 240);
@@ -504,11 +500,15 @@
       return null;
     }
 
-    async function fetchText(url, timeoutMs = 14000) {
+    async function fetchText(url, timeoutMs = 14000, bypassCache = false) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const res = await fetch(url, { signal: controller.signal });
+        const options = { signal: controller.signal };
+        if (bypassCache) {
+          options.headers = { 'X-No-Cache': 'true' };
+        }
+        const res = await fetch(url, options);
         clearTimeout(timer);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const txt = await res.text();
@@ -531,7 +531,7 @@
 
       for (const src of sources) {
         try {
-          const text = await fetchText(src.url, 14000);
+          const text = await fetchText(src.url, 14000, true);
           const rates = extractLatestDamascusRates(text);
           if (rates && rates.sell) {
             savePriceReading(rates.sell, rates.buy);
@@ -549,7 +549,7 @@
       const rssApi = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(googleRss)}&_t=${Date.now()}`;
 
       try {
-        const raw = await fetchText(rssApi, 12000);
+        const raw = await fetchText(rssApi, 12000, false);
         const data = JSON.parse(raw);
         if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
           headlines = data.items.slice(0, 4).map(item => item.title.replace(/\s-\s[^-]+$/, ''));
@@ -558,7 +558,7 @@
       } catch {}
 
       try {
-        const jinaNews = await fetchText(`https://r.jina.ai/${googleRss}`, 14000);
+        const jinaNews = await fetchText(`https://r.jina.ai/${googleRss}`, 14000, true);
         const list = [];
         for (const m of jinaNews.matchAll(/\[([^\]]{16,130})\]\(https?:\/\/[^\)]+\)/g)) {
           const title = m[1].replace(/\s-\s[^-]+$/, '').trim();
